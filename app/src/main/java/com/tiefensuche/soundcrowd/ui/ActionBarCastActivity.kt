@@ -279,7 +279,19 @@ abstract class ActionBarCastActivity : AppCompatActivity() {
     }
 
     private fun setFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction().replace(R.id.container, fragment, if (fragment is TabFragment) TabFragment::class.java.name else MediaBrowserFragment::class.java.name).commit()
+        if (isFinishing || isDestroyed || supportFragmentManager.isDestroyed) {
+            return
+        }
+        val transaction = supportFragmentManager.beginTransaction().replace(
+            R.id.container,
+            fragment,
+            if (fragment is TabFragment) TabFragment::class.java.name else MediaBrowserFragment::class.java.name
+        )
+        if (supportFragmentManager.isStateSaved) {
+            transaction.commitAllowingStateLoss()
+        } else {
+            transaction.commit()
+        }
     }
 
     private fun updateDrawerToggle() {
@@ -296,6 +308,9 @@ abstract class ActionBarCastActivity : AppCompatActivity() {
     }
 
     internal fun updatePlugins(plugins: List<Bundle>) {
+        if (isFinishing || isDestroyed || supportFragmentManager.isDestroyed) {
+            return
+        }
         // add addon category
         val addonCategory = mNavigationView.menu.addSubMenu(getString(R.string.plugins))
 
